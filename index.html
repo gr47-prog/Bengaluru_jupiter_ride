@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Bengaluru Rider — TVS Jupiter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='22' y='14' width='20' height='36' rx='9' fill='%2364748b'/%3E%3Ccircle cx='32' cy='15' r='4' fill='%23fef08a'/%3E%3Crect x='17' y='21' width='30' height='4' rx='2' fill='%23cbd5e1'/%3E%3C/svg%3E" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #070b14;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #phone-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      max-height: 900px;
+      background: #111827;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+      border-left: 1px solid #1e293b;
+      border-right: 1px solid #1e293b;
+    }
+
+    /* Top HUD */
+    #hud {
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+      border-bottom: 1px solid #334155;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hud-row + .hud-row {
+      margin-top: 6px;
+    }
+
+    .stat-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .stat-val {
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-gold {
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #zone-badge {
+      background: #1d4ed8;
+      color: #eff6ff;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 56%;
+    }
+
+    #weather-badge {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .fuel-wrap {
+      flex: 1;
+      height: 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #fuel-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 35%, #22c55e 100%);
+      transition: width 0.1s linear;
+    }
+
+    #pause-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Canvas Stage */
+    #stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #1f2937;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .title-tag {
+      background: #facc15;
+      color: #0f172a;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .overlay h1 {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.15;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    .overlay p.sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      max-width: 310px;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .picker-group {
+      width: 100%;
+      max-width: 320px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .picker-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.6px;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      flex: 1;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
+    .legend-box {
+      width: 100%;
+      max-width: 320px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11px;
+      color: #cbd5e1;
+      text-align: left;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .legend-box strong {
+      color: #f8fafc;
+    }
+
+    .primary-btn {
+      width: 100%;
+      max-width: 320px;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #052e16;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+      max-width: 320px;
+      margin-bottom: 14px;
+    }
+
+    .summary-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .summary-card .k {
+      font-size: 10px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .summary-card .v {
+      font-size: 16px;
+      font-weight: 900;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    /* Bottom Thumb Controls */
+    #controls {
+      background: #0b1120;
+      border-top: 1px solid #1e293b;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 15;
+      flex-shrink: 0;
+    }
+
+    .ctrl-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pad-btn {
+      height: 62px;
+      min-width: 62px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .pad-btn.pressed {
+      transform: translateY(2px) scale(0.97);
+      filter: brightness(1.25);
+    }
+
+    #btn-left, #btn-right {
+      width: 66px;
+      font-size: 20px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    }
+
+    #btn-horn {
+      width: 58px;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fbbf24;
+      color: #fffbeb;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #horn-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+    }
+
+    #btn-brake {
+      width: 58px;
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border-color: #f87171;
+    }
+
+    #btn-gas {
+      width: 66px;
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      border-color: #4ade80;
+    }
+
+    .btn-sub {
+      font-size: 9px;
+      font-weight: 700;
+      opacity: 0.85;
+      letter-spacing: 0.4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="phone-shell">
+    <!-- Top HUD -->
+    <div id="hud">
+      <div class="hud-row">
+        <div class="stat-pill">SPD <span class="stat-val" id="hud-speed">35</span> km/h</div>
+        <div class="stat-pill">DIST <span class="stat-val" id="hud-dist">0.00</span> km</div>
+        <div class="stat-pill">PTS <span class="stat-gold" id="hud-score">0</span></div>
+        <button id="pause-btn" type="button">II</button>
+      </div>
+      <div class="hud-row">
+        <div id="zone-badge">Z1: MG Road Avenue</div>
+        <div id="weather-badge">☀️ Sunny</div>
+        <div class="fuel-wrap" title="Fuel">
+          <div id="fuel-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Canvas Stage -->
+    <div id="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="start-overlay">
+        <div class="title-tag">Namma Bengaluru Edition</div>
+        <h1>TVS Jupiter Highway Rush</h1>
+        <p class="sub">Weave through Bengaluru traffic, honk autos aside, brake for unmarked speed breakers, and survive sudden rain across changing 4.5 km road zones.</p>
+
+        <div class="picker-group">
+          <span class="picker-label">TVS Jupiter Colour</span>
+          <div class="chip-row" id="color-chips">
+            <button class="chip-btn active" data-color="titanium" type="button">Titanium Grey</button>
+            <button class="chip-btn" data-color="blue" type="button">Midnight Blue</button>
+            <button class="chip-btn" data-color="walnut" type="button">Walnut Brown</button>
+          </div>
+        </div>
+
+        <div class="picker-group">
+          <span class="picker-label">Bengaluru Weather</span>
+          <div class="chip-row" id="weather-chips">
+            <button class="chip-btn active" data-weather="AUTO" type="button">Auto Shifts</button>
+            <button class="chip-btn" data-weather="SUNNY" type="button">Sunny</button>
+            <button class="chip-btn" data-weather="RAIN" type="button">Sudden Rain</button>
+          </div>
+        </div>
+
+        <div class="legend-box">
+          <strong>HORN:</strong> Makes autos, cabs &amp; bikes blink and yield (BMTC buses hold lane).<br />
+          <strong>SPEED BREAKERS:</strong> Cross under <strong>50 km/h</strong> for +25 bonus.<br />
+          <strong>GAP FILTER:</strong> Squeeze between vehicles or Metro pillars for <strong>+75 xCombo</strong>.
+        </div>
+
+        <button class="primary-btn" id="start-btn" type="button">START RIDE</button>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div class="overlay hidden" id="pause-overlay">
+        <div class="title-tag">Ride Paused</div>
+        <h1>Taking a Chai Break</h1>
+        <p class="sub">Tap Resume when you're ready to merge back onto Bengaluru traffic.</p>
+        <button class="primary-btn" id="resume-btn" type="button">RESUME RIDE</button>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="gameover-overlay">
+        <div class="title-tag" id="crash-reason-tag">Traffic Incident</div>
+        <h1 id="gameover-title">Ride Ended!</h1>
+        <p class="sub" id="gameover-sub">Watch out for sudden lane merges and wet braking distances.</p>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="k">Final Score</div>
+            <div class="v" id="end-score">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="k">Best Score</div>
+            <div class="v" id="end-best">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="k">Distance</div>
+            <div class="v" id="end-dist">0.00 km</div>
+          </div>
+          <div class="summary-card">
+            <div class="k">Zone Reached</div>
+            <div class="v" id="end-zone">MG Road</div>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="restart-btn" type="button">RIDE AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Bottom Thumb Controls -->
+    <div id="controls">
+      <div class="ctrl-cluster">
+        <button class="pad-btn" id="btn-left" type="button" aria-label="Steer Left">◀<span class="btn-sub">LEFT</span></button>
+        <button class="pad-btn" id="btn-right" type="button" aria-label="Steer Right">▶<span class="btn-sub">RIGHT</span></button>
+      </div>
+      <div class="ctrl-cluster">
+        <button class="pad-btn" id="btn-horn" type="button" aria-label="Horn">
+          <div id="horn-fill"></div>
+          <span>📣</span>
+          <span class="btn-sub">HORN</span>
+        </button>
+        <button class="pad-btn" id="btn-brake" type="button" aria-label="Brake">🛑<span class="btn-sub">BRAKE</span></button>
+        <button class="pad-btn" id="btn-gas" type="button" aria-label="Accelerate">⚡<span class="btn-sub">GAS</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -----------------------------
+         DOM & Canvas Setup (DPR Safe)
+      ----------------------------- */
+      const stageWrap = document.getElementById("stage-wrap");
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const hudSpeed = document.getElementById("hud-speed");
+      const hudDist = document.getElementById("hud-dist");
+      const hudScore = document.getElementById("hud-score");
+      const zoneBadge = document.getElementById("zone-badge");
+      const weatherBadge = document.getElementById("weather-badge");
+      const fuelBar = document.getElementById("fuel-bar");
+      const hornFill = document.getElementById("horn-fill");
+
+      const startOverlay = document.getElementById("start-overlay");
+      const pauseOverlay = document.getElementById("pause-overlay");
+      const gameoverOverlay = document.getElementById("gameover-overlay");
+
+      let viewW = 360;
+      let viewH = 600;
+      let dpr = 1;
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        viewW = Math.max(280, rect.width);
+        viewH = Math.max(360, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2); // Clamp DPR <= 2 for smooth Android 60fps
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      /* -----------------------------
+         Web Audio Synthesizer (Safe Unlock)
+      ----------------------------- */
+      let audioCtx = null;
+
+      function unlockAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function playHornSound() {
+        unlockAudio();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          [420, 525].forEach((freq) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          });
+        } catch (_) {}
+      }
+
+      function playChime(freqStart, freqEnd, duration = 0.16) {
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freqStart, now);
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      /* -----------------------------
+         Bengaluru Zones & Weather Data
+      ----------------------------- */
+      const ZONES = [
+        {
+          name: "Z1: MG Road Avenue",
+          short: "MG Road",
+          asphalt: "#293241",
+          shoulder: "#1b4332",
+          curbA: "#facc15",
+          curbB: "#1e293b",
+          metroFreq: 0.15,
+          potholeFreq: 0.25,
+          breakerFreq: 0.35,
+          maxSpeed: 85,
+          propType: "trees"
+        },
+        {
+          name: "Z2: Outer Ring Road Metro",
+          short: "ORR Metro",
+          asphalt: "#334155",
+          shoulder: "#475569",
+          curbA: "#38bdf8",
+          curbB: "#facc15",
+          metroFreq: 0.55,
+          potholeFreq: 0.45,
+          breakerFreq: 0.30,
+          maxSpeed: 80,
+          propType: "metro"
+        },
+        {
+          name: "Z3: E-City Elevated Flyover",
+          short: "E-City Flyover",
+          asphalt: "#1e293b",
+          shoulder: "#0f172a",
+          curbA: "#e2e8f0",
+          curbB: "#64748b",
+          metroFreq: 0.05,
+          potholeFreq: 0.12,
+          breakerFreq: 0.10,
+          maxSpeed: 90,
+          propType: "flyover"
+        },
+        {
+          name: "Z4: Whitefield ITPL Stretch",
+          short: "Whitefield",
+          asphalt: "#374151",
+          shoulder: "#3f2e21",
+          curbA: "#f97316",
+          curbB: "#1f2937",
+          metroFreq: 0.40,
+          potholeFreq: 0.75,
+          breakerFreq: 0.55,
+          maxSpeed: 80,
+          propType: "itpl"
+        },
+        {
+          name: "Z5: NICE Perimeter Highway",
+          short: "NICE Road",
+          asphalt: "#1f2937",
+          shoulder: "#14532d",
+          curbA: "#22c55e",
+          curbB: "#f8fafc",
+          metroFreq: 0.0,
+          potholeFreq: 0.15,
+          breakerFreq: 0.15,
+          maxSpeed: 92,
+          propType: "highway"
+        }
+      ];
+
+      const SCOOTER_COLORS = {
+        titanium: { body: "#94a3b8", trim: "#cbd5e1", seat: "#1e293b" },
+        blue: { body: "#1d4ed8", trim: "#60a5fa", seat: "#0f172a" },
+        walnut: { body: "#78350f", trim: "#b45309", seat: "#1c1917" }
+      };
+
+      const WEATHER_TYPES = {
+        SUNNY: { label: "☀️ Sunny", rain: 0, darkness: 0.0, grip: 1.0 },
+        OVERCAST: { label: "⛅ Overcast", rain: 0.15, darkness: 0.16, grip: 0.92 },
+        RAIN: { label: "🌧️ Sudden Rain", rain: 1.0, darkness: 0.34, grip: 0.65 },
+        SUNBREAK: { label: "🌤️ Sunbreak", rain: 0.05, darkness: 0.06, grip: 0.95 }
+      };
+
+      /* -----------------------------
+         Persistent State
+      ----------------------------- */
+      let bestScore = 0;
+      try {
+        bestScore = parseInt(localStorage.getItem("blr_jupiter_best") || "0", 10) || 0;
+      } catch (_) {}
+
+      const prefs = {
+        scooterColor: "titanium",
+        weatherMode: "AUTO"
+      };
+
+      /* -----------------------------
+         Game State
+      ----------------------------- */
+      const state = {
+        running: false,
+        paused: false,
+        gameOver: false,
+        distance: 0, // km
+        score: 0,
+        zoneIndex: 0,
+        weather: "SUNNY",
+        weatherTimer: 22,
+        rainIntensity: 0,
+        darkness: 0,
+        roadScroll: 0,
+        bannerText: "",
+        bannerTimer: 0,
+        spawnCooldown: 0.8,
+        jamCooldown: 16,
+        activeJamWave: false,
+        player: {
+          x: 0.5, // normalized 0..1 within road
+          y: 0.78, // normalized screen Y
+          vx: 0,
+          speed: 35, // km/h
+          fuel: 100,
+          hornCharge: 100,
+          z: 0,
+          vz: 0,
+          wobble: 0,
+          filterCombo: 0,
+          filterTimer: 0,
+          invuln: 0
+        },
+        hornWaves: [],
+        traffic: [],
+        metroMerges: [],
+        speedBreakers: [],
+        potholes: [],
+        pickups: [],
+        popups: [],
+        rainDrops: Array.from({ length: 75 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          len: 10 + Math.random() * 14,
+          spd: 650 + Math.random() * 350
+        }))
+      };
+
+      /* -----------------------------
+         Multi-Touch & Keyboard Input
+      ----------------------------- */
+      const input = {
+        left: false,
+        right: false,
+        gas: false,
+        brake: false,
+        dragActive: false,
+        dragPointerId: null,
+        dragLastX: 0
+      };
+
+      const activePointers = new Map();
+
+      function syncButtonsFromPointers() {
+        input.left = false;
+        input.right = false;
+        input.gas = false;
+        input.brake = false;
+
+        for (const action of activePointers.values()) {
+          if (action === "left") input.left = true;
+          if (action === "right") input.right = true;
+          if (action === "gas") input.gas = true;
+          if (action === "brake") input.brake = true;
+        }
+
+        document.getElementById("btn-left").classList.toggle("pressed", input.left);
+        document.getElementById("btn-right").classList.toggle("pressed", input.right);
+        document.getElementById("btn-gas").classList.toggle("pressed", input.gas);
+        document.getElementById("btn-brake").classList.toggle("pressed", input.brake);
+      }
+
+      function bindHoldButton(btnId, action) {
+        const el = document.getElementById(btnId);
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          unlockAudio();
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+          activePointers.set(e.pointerId, action);
+          syncButtonsFromPointers();
+        });
+
+        const release = (e) => {
+          if (activePointers.has(e.pointerId)) {
+            activePointers.delete(e.pointerId);
+            syncButtonsFromPointers();
+          }
+        };
+
+        el.addEventListener("pointerup", release);
+        el.addEventListener("pointercancel", release);
+      }
+
+      bindHoldButton("btn-left", "left");
+      bindHoldButton("btn-right", "right");
+      bindHoldButton("btn-gas", "gas");
+      bindHoldButton("btn-brake", "brake");
+
+      // Horn button
+      const hornBtn = document.getElementById("btn-horn");
+      hornBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        unlockAudio();
+        hornBtn.classList.add("pressed");
+        triggerHorn();
+      });
+      hornBtn.addEventListener("pointerup", () => hornBtn.classList.remove("pressed"));
+      hornBtn.addEventListener("pointercancel", () => hornBtn.classList.remove("pressed"));
+
+      // Touch-and-drag steering directly on the road canvas
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        unlockAudio();
+        if (!state.running || state.paused) return;
+        if (input.dragPointerId === null) {
+          input.dragActive = true;
+          input.dragPointerId = e.pointerId;
+          input.dragLastX = e.clientX;
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!input.dragActive || e.pointerId !== input.dragPointerId) return;
+        const dx = e.clientX - input.dragLastX;
+        input.dragLastX = e.clientX;
+        const roadW = getRoadMetrics().roadW;
+        state.player.x = Math.max(0.08, Math.min(0.92, state.player.x + dx / (roadW * 0.85)));
+      });
+
+      const endCanvasDrag = (e) => {
+        if (e.pointerId === input.dragPointerId) {
+          input.dragActive = false;
+          input.dragPointerId = null;
+        }
+      };
+      canvas.addEventListener("pointerup", endCanvasDrag);
+      canvas.addEventListener("pointercancel", endCanvasDrag);
+
+      // Keyboard fallback for desktop testing
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat) return;
+        const k = e.key.toLowerCase();
+        if (k === "arrowleft" || k === "a") input.left = true;
+        if (k === "arrowright" || k === "d") input.right = true;
+        if (k === "arrowup" || k === "w") input.gas = true;
+        if (k === "arrowdown" || k === "s") input.brake = true;
+        if (k === " " || k === "h") {
+          e.preventDefault();
+          triggerHorn();
+        }
+        if (k === "p" || k === "escape") togglePause();
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowleft" || k === "a") input.left = false;
+        if (k === "arrowright" || k === "d") input.right = false;
+        if (k === "arrowup" || k === "w") input.gas = false;
+        if (k === "arrowdown" || k === "s") input.brake = false;
+      });
+
+      // Auto-pause on Android app switch / screen lock
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && state.running && !state.paused && !state.gameOver) {
+          setPaused(true);
+        }
+      });
+
+      /* -----------------------------
+         UI Pickers & Buttons
+      ----------------------------- */
+      document.querySelectorAll("#color-chips .chip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#color-chips .chip-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          prefs.scooterColor = btn.dataset.color;
+        });
+      });
+
+      document.querySelectorAll("#weather-chips .chip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#weather-chips .chip-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          prefs.weatherMode = btn.dataset.weather;
+        });
+      });
+
+      document.getElementById("start-btn").addEventListener("click", () => {
+        unlockAudio();
+        startGame();
+      });
+      document.getElementById("restart-btn").addEventListener("click", () => {
+        unlockAudio();
+        startGame();
+      });
+      document.getElementById("pause-btn").addEventListener("click", togglePause);
+      document.getElementById("resume-btn").addEventListener("click", () => setPaused(false));
+
+      function setPaused(val) {
+        if (!state.running || state.gameOver) return;
+        state.paused = val;
+        activePointers.clear();
+        syncButtonsFromPointers();
+        pauseOverlay.classList.toggle("hidden", !val);
+      }
+
+      function togglePause() {
+        setPaused(!state.paused);
+      }
+
+      /* -----------------------------
+         Road Geometry Helpers
+      ----------------------------- */
+      function getRoadMetrics() {
+        const margin = Math.max(22, viewW * 0.08);
+        const roadX = margin;
+        const roadW = viewW - margin * 2;
+        const laneW = roadW / 4;
+        return { roadX, roadW, laneW };
+      }
+
+      function laneCenterNorm(laneIdx) {
+        return (laneIdx + 0.5) / 4;
+      }
+
+      function addPopup(xNorm, yPx, text, color = "#facc15") {
+        state.popups.push({ xNorm, yPx, text, color, life: 1.1 });
+      }
+
+      function showBanner(text, duration = 2.6) {
+        state.bannerText = text;
+        state.bannerTimer = duration;
+      }
+
+      /* -----------------------------
+         Horn Mechanic (Makes Cars & Autos Yield)
+      ----------------------------- */
+      function triggerHorn() {
+        if (!state.running || state.paused || state.gameOver) return;
+        if (state.player.hornCharge < 35) return;
+
+        state.player.hornCharge = Math.max(0, state.player.hornCharge - 45);
+        playHornSound();
+
+        const { roadX, roadW } = getRoadMetrics();
+        const px = roadX + state.player.x * roadW;
+        const py = state.player.y * viewH;
+
+        state.hornWaves.push({ x: px, y: py, r: 16, alpha: 0.95 });
+
+        let yieldedCount = 0;
+        for (const v of state.traffic) {
+          const vy = v.y;
+          const dy = py - vy;
+          if (dy > 10 && dy < viewH * 0.56 && Math.abs(v.x - state.player.x) < 0.24) {
+            if (v.type === "bus") {
+              if (yieldedCount === 0) addPopup(v.x, vy - 20, "BMTC WON'T BUDGE!", "#f87171");
+              continue;
+            }
+            if (v.yieldTimer <= 0) {
+              // Pick adjacent open lane
+              const candidates = [];
+              if (v.lane > 0) candidates.push(v.lane - 1);
+              if (v.lane < 3) candidates.push(v.lane + 1);
+              // Prefer moving away from player's X
+              candidates.sort((a, b) => Math.abs(laneCenterNorm(b) - state.player.x) - Math.abs(laneCenterNorm(a) - state.player.x));
+
+              for (const targetLane of candidates) {
+                if (isLaneFreeAtY(targetLane, vy, 115, v)) {
+                  v.targetLane = targetLane;
+                  v.yieldDir = targetLane > v.lane ? 1 : -1;
+                  v.yieldTimer = 1.6;
+                  yieldedCount++;
+                  addPopup(v.x, vy - 18, "GIVING WAY!", "#38bdf8");
+                  break;
+                }
+              }
+            }
+          }
+        }
+
+        if (yieldedCount > 0) {
+          state.score += yieldedCount * 20;
+        }
+      }
+
+      function isLaneFreeAtY(lane, y, clearance, ignoreVehicle = null) {
+        for (const other of state.traffic) {
+          if (other === ignoreVehicle) continue;
+          if ((other.lane === lane || other.targetLane === lane) && Math.abs(other.y - y) < clearance) {
+            return false;
+          }
+        }
+        for (const m of state.metroMerges) {
+          if (m.lane === lane && y > m.y - 40 && y < m.y + m.h + 40) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      /* -----------------------------
+         Game Initialization
+      ----------------------------- */
+      function startGame() {
+        state.running = true;
+        state.paused = false;
+        state.gameOver = false;
+        state.distance = 0;
+        state.score = 0;
+        state.zoneIndex = 0;
+        state.weather = prefs.weatherMode === "AUTO" ? "SUNNY" : prefs.weatherMode;
+        state.weatherTimer = 20;
+        state.rainIntensity = state.weather === "RAIN" ? 1 : 0;
+        state.darkness = state.weather === "RAIN" ? 0.34 : 0;
+        state.roadScroll = 0;
+        state.spawnCooldown = 0.7;
+        state.jamCooldown = 14;
+        state.activeJamWave = false;
+
+        state.player.x = 0.375;
+        state.player.vx = 0;
+        state.player.speed = 38;
+        state.player.fuel = 100;
+        state.player.hornCharge = 100;
+        state.player.z = 0;
+        state.player.vz = 0;
+        state.player.wobble = 0;
+        state.player.filterCombo = 0;
+        state.player.filterTimer = 0;
+        state.player.invuln = 1.2;
+
+        state.hornWaves = [];
+        state.traffic = [];
+        state.metroMerges = [];
+        state.speedBreakers = [];
+        state.potholes = [];
+        state.pickups = [];
+        state.popups = [];
+
+        startOverlay.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        gameoverOverlay.classList.add("hidden");
+
+        showBanner("ZONE 1: MG ROAD AVENUE", 2.4);
+      }
+
+      function endGame(reasonTitle, reasonSub) {
+        state.running = false;
+        state.gameOver = true;
+        activePointers.clear();
+        syncButtonsFromPointers();
+
+        const finalScore = Math.floor(state.score);
+        if (finalScore > bestScore) {
+          bestScore = finalScore;
+          try { localStorage.setItem("blr_jupiter_best", String(bestScore)); } catch (_) {}
+        }
+
+        document.getElementById("crash-reason-tag").textContent = reasonTitle;
+        document.getElementById("gameover-title").textContent = reasonTitle === "Out of Fuel" ? "Tank Empty!" : "Scooter Down!";
+        document.getElementById("gameover-sub").textContent = reasonSub;
+        document.getElementById("end-score").textContent = finalScore.toLocaleString();
+        document.getElementById("end-best").textContent = bestScore.toLocaleString();
+        document.getElementById("end-dist").textContent = state.distance.toFixed(2) + " km";
+        document.getElementById("end-zone").textContent = ZONES[state.zoneIndex].short;
+
+        gameoverOverlay.classList.remove("hidden");
+        playChime(240, 95, 0.32);
+      }
+
+      /* -----------------------------
+         Spawning Logic (Guaranteed Corridor Safe)
+      ----------------------------- */
+      function spawnTrafficEntity(lane, yOffset = -80, forcedType = null, forcedSpeed = null, inJam = false) {
+        const types = [
+          { type: "auto", w: 0.145, h: 52, speed: 34 },
+          { type: "cab", w: 0.16, h: 66, speed: 44 },
+          { type: "bike", w: 0.085, h: 42, speed: 46 },
+          { type: "bus", w: 0.19, h: 108, speed: 30 }
+        ];
+
+        const chosen = forcedType ? types.find((t) => t.type === forcedType) : types[Math.floor(Math.random() * types.length)];
+        if (!isLaneFreeAtY(lane, yOffset, chosen.h + 55)) return false;
+
+        state.traffic.push({
+          type: chosen.type,
+          lane,
+          targetLane: lane,
+          x: laneCenterNorm(lane),
+          y: yOffset,
+          w: chosen.w,
+          h: chosen.h,
+          speed: forcedSpeed !== null ? forcedSpeed : chosen.speed + (Math.random() * 8 - 4),
+          yieldTimer: 0,
+          yieldDir: 0,
+          inJamWave: inJam,
+          filteredScored: false
+        });
+        return true;
+      }
+
+      function spawnSilkBoardJamWave() {
+        showBanner("⚠️ SILK BOARD JAM AHEAD — FILTER GAPS!", 2.8);
+        // Leave 1 guaranteed open lane, fill the other 3 with slow-moving bumper-to-bumper platoons
+        const openLane = Math.floor(Math.random() * 4);
+        const jamSpeed = 21;
+
+        for (let lane = 0; lane < 4; lane++) {
+          if (lane === openLane) continue;
+          const v1 = lane === (openLane + 1) % 4 ? "auto" : "cab";
+          const v2 = lane % 2 === 0 ? "bus" : "auto";
+          spawnTrafficEntity(lane, -95, v1, jamSpeed, true);
+          spawnTrafficEntity(lane, -235, v2, jamSpeed, true);
+        }
+      }
+
+      function spawnWorldObjects(zone) {
+        // 1. Namma Metro Pillar Lane Merge (outer lane 0 or inner lane 3)
+        if (Math.random() < zone.metroFreq * 0.35 && state.metroMerges.length === 0) {
+          const edgeLane = Math.random() < 0.5 ? 0 : 3;
+          const mergeLen = 280 + Math.random() * 140;
+          state.metroMerges.push({
+            lane: edgeLane,
+            x: laneCenterNorm(edgeLane),
+            y: -mergeLen - 40,
+            h: mergeLen,
+            filteredScored: false
+          });
+          showBanner("🚧 NAMMA METRO WORK — MERGE LANE", 2.0);
+        }
+
+        // 2. Traffic Vehicle
+        const lane = Math.floor(Math.random() * 4);
+        spawnTrafficEntity(lane, -95);
+
+        // 3. Unmarked Speed Breaker
+        if (Math.random() < zone.breakerFreq * 0.28 && state.speedBreakers.length === 0) {
+          state.speedBreakers.push({
+            y: -45,
+            scored: false
+          });
+        }
+
+        // 4. Pothole (avoid blocked Metro merge lanes)
+        if (Math.random() < zone.potholeFreq * 0.45) {
+          const pLane = Math.floor(Math.random() * 4);
+          const blockedByMetro = state.metroMerges.some((m) => m.lane === pLane && m.y < 80);
+          if (!blockedByMetro) {
+            state.potholes.push({
+              x: laneCenterNorm(pLane) + (Math.random() * 0.06 - 0.03),
+              y: -35,
+              r: 13 + Math.random() * 5,
+              hit: false
+            });
+          }
+        }
+
+        // 5. Filter Coffee or Fuel Canister
+        if (Math.random() < 0.32) {
+          const cLane = Math.floor(Math.random() * 4);
+          const blockedByMetro = state.metroMerges.some((m) => m.lane === cLane && m.y < 80);
+          if (!blockedByMetro) {
+            const isFuel = state.player.fuel < 55 || Math.random() < 0.35;
+            state.pickups.push({
+              type: isFuel ? "fuel" : "coffee",
+              x: laneCenterNorm(cLane),
+              y: -50
+            });
+          }
+        }
+      }
+
+      /* -----------------------------
+         Main Simulation Update
+      ----------------------------- */
+      function update(dt) {
+        if (!state.running || state.paused || state.gameOver) return;
+
+        const zone = ZONES[state.zoneIndex];
+        const p = state.player;
+
+        // Weather transitions
+        if (prefs.weatherMode === "AUTO") {
+          state.weatherTimer -= dt;
+          if (state.weatherTimer <= 0) {
+            const order = ["SUNNY", "OVERCAST", "RAIN", "SUNBREAK"];
+            const nextIdx = (order.indexOf(state.weather) + 1) % order.length;
+            state.weather = order[nextIdx];
+            state.weatherTimer = state.weather === "RAIN" ? 16 : 18;
+            showBanner("WEATHER SHIFT: " + WEATHER_TYPES[state.weather].label.toUpperCase(), 2.3);
+          }
+        } else {
+          state.weather = prefs.weatherMode;
+        }
+
+        const wSpec = WEATHER_TYPES[state.weather];
+        state.rainIntensity += (wSpec.rain - state.rainIntensity) * Math.min(1, dt * 1.8);
+        state.darkness += (wSpec.darkness - state.darkness) * Math.min(1, dt * 1.8);
+
+        // Speed & Braking Physics (affected by wet road grip)
+        const grip = wSpec.grip;
+        const maxSpd = zone.maxSpeed;
+        const minSpd = 24;
+
+        if (input.gas) {
+          p.speed += 28 * dt;
+        } else if (input.brake) {
+          p.speed -= 58 * grip * dt;
+        } else {
+          // Gentle coast toward cruising 42 km/h
+          p.speed += (42 - p.speed) * 0.6 * dt;
+        }
+        p.speed = Math.max(minSpd, Math.min(maxSpd, p.speed));
+
+        // Steering Physics
+        const steerForce = (p.z > 0 ? 0.55 : 1.0) * (0.85 + 0.15 * grip);
+        let targetVx = 0;
+        if (input.left) targetVx -= 0.72 * steerForce;
+        if (input.right) targetVx += 0.72 * steerForce;
+        if (p.wobble > 0) {
+          p.wobble -= dt;
+          targetVx += Math.sin(p.wobble * 28) * 0.22;
+        }
+        p.vx += (targetVx - p.vx) * Math.min(1, dt * 14);
+        p.x = Math.max(0.07, Math.min(0.93, p.x + p.vx * dt));
+
+        // Vertical suspension bounce (speed breakers)
+        if (p.z > 0 || p.vz !== 0) {
+          p.z += p.vz * dt;
+          p.vz -= 220 * dt;
+          if (p.z <= 0) {
+            p.z = 0;
+            p.vz = 0;
+          }
+        }
+
+        // Horn recharge & Combo decay
+        p.hornCharge = Math.min(100, p.hornCharge + 24 * dt);
+        if (p.invuln > 0) p.invuln -= dt;
+        if (p.filterTimer > 0) {
+          p.filterTimer -= dt;
+          if (p.filterTimer <= 0) p.filterCombo = 0;
+        }
+
+        // Distance, Fuel & 4.5 km Zone Check
+        const kmPerSec = p.speed / 3600;
+        const distDelta = kmPerSec * dt * 16; // arcade-scaled km progression
+        state.distance += distDelta;
+        state.score += distDelta * 420 * (p.speed / 45);
+        p.fuel -= distDelta * 13.5;
+
+        if (p.fuel <= 0) {
+          p.fuel = 0;
+          endGame("Out of Fuel", "Collect green fuel cans along the road to keep your TVS Jupiter running.");
+          return;
+        }
+
+        const newZoneIdx = Math.floor(state.distance / 4.5) % ZONES.length;
+        if (newZoneIdx !== state.zoneIndex) {
+          state.zoneIndex = newZoneIdx;
+          showBanner("ENTERING " + ZONES[newZoneIdx].name.toUpperCase(), 2.8);
+          playChime(520, 780, 0.22);
+        }
+
+        // Road scrolling speed in px/s
+        const pxPerSec = p.speed * 6.8;
+        state.roadScroll = (state.roadScroll + pxPerSec * dt) % 120;
+
+        // Spawning
+        state.spawnCooldown -= dt;
+        if (state.spawnCooldown <= 0) {
+          spawnWorldObjects(zone);
+          state.spawnCooldown = Math.max(0.48, 1.15 - p.speed * 0.006);
+        }
+
+        state.jamCooldown -= dt;
+        if (state.jamCooldown <= 0) {
+          spawnSilkBoardJamWave();
+          state.jamCooldown = 22 + Math.random() * 8;
+        }
+
+        // Update Horn Waves
+        for (let i = state.hornWaves.length - 1; i >= 0; i--) {
+          const w = state.hornWaves[i];
+          w.r += 340 * dt;
+          w.alpha -= 1.6 * dt;
+          if (w.alpha <= 0) state.hornWaves.splice(i, 1);
+        }
+
+        const { roadW } = getRoadMetrics();
+        const playerPxX = p.x * roadW;
+        const playerPxY = p.y * viewH;
+        const playerHalfW = roadW * 0.045;
+        const playerHalfH = 22;
+
+        // Update Metro Pillar Merges
+        for (let i = state.metroMerges.length - 1; i >= 0; i--) {
+          const m = state.metroMerges[i];
+          m.y += pxPerSec * dt;
+
+          const mx = m.x * roadW;
+          const mHalfW = roadW * 0.105;
+
+          // Collision check
+          if (
+            p.invuln <= 0 &&
+            Math.abs(playerPxX - mx) < playerHalfW + mHalfW - 4 &&
+            playerPxY + playerHalfH > m.y + 8 &&
+            playerPxY - playerHalfH < m.y + m.h - 8
+          ) {
+            endGame("Metro Barricade Crash", "Merge out of Namma Metro construction lanes early when you see the warning banner.");
+            return;
+          }
+
+          // Gap filter check alongside Metro pillar
+          if (!m.filteredScored && m.y > playerPxY && Math.abs(playerPxX - mx) < mHalfW + roadW * 0.12) {
+            m.filteredScored = true;
+            awardGapFilter(p.x, playerPxY - 26);
+          }
+
+          if (m.y > viewH + 80) state.metroMerges.splice(i, 1);
+        }
+
+        // Update Speed Breakers
+        for (let i = state.speedBreakers.length - 1; i >= 0; i--) {
+          const sb = state.speedBreakers[i];
+          sb.y += pxPerSec * dt;
+
+          if (!sb.scored && Math.abs(sb.y - playerPxY) < 16) {
+            sb.scored = true;
+            if (p.speed <= 50) {
+              state.score += 25;
+              addPopup(p.x, playerPxY - 28, "SMOOTH CROSSING +25", "#4ade80");
+              playChime(480, 660, 0.12);
+            } else {
+              p.vz = 68;
+              p.wobble = 0.55;
+              p.speed = Math.max(30, p.speed - 12);
+              addPopup(p.x, playerPxY - 28, "SPEED BREAKER BUMP!", "#f87171");
+              playChime(190, 130, 0.16);
+            }
+          }
+
+          if (sb.y > viewH + 50) state.speedBreakers.splice(i, 1);
+        }
+
+        // Update Potholes
+        for (let i = state.potholes.length - 1; i >= 0; i--) {
+          const ph = state.potholes[i];
+          ph.y += pxPerSec * dt;
+
+          const phX = ph.x * roadW;
+          if (!ph.hit && p.z < 6 && Math.hypot(playerPxX - phX, playerPxY - ph.y) < ph.r + playerHalfW) {
+            ph.hit = true;
+            p.speed = Math.max(25, p.speed - (state.rainIntensity > 0.5 ? 16 : 10));
+            p.wobble = state.rainIntensity > 0.5 ? 0.65 : 0.35;
+            addPopup(
+              p.x,
+              playerPxY - 24,
+              state.rainIntensity > 0.5 ? "HYDROPLANE SPLASH!" : "POTHOLE JOLT!",
+              "#fb923c"
+            );
+            playChime(170, 110, 0.14);
+          }
+
+          if (ph.y > viewH + 50) state.potholes.splice(i, 1);
+        }
+
+        // Update Pickups
+        for (let i = state.pickups.length - 1; i >= 0; i--) {
+          const pk = state.pickups[i];
+          pk.y += pxPerSec * dt;
+
+          const pkX = pk.x * roadW;
+          if (Math.hypot(playerPxX - pkX, playerPxY - pk.y) < 28) {
+            if (pk.type === "fuel") {
+              p.fuel = Math.min(100, p.fuel + 28);
+              addPopup(pk.x, pk.y - 16, "FUEL +28%", "#4ade80");
+              playChime(440, 740, 0.15);
+            } else {
+              state.score += 100;
+              addPopup(pk.x, pk.y - 16, "FILTER COFFEE +100", "#fbbf24");
+              playChime(580, 880, 0.15);
+            }
+            state.pickups.splice(i, 1);
+            continue;
+          }
+
+          if (pk.y > viewH + 50) state.pickups.splice(i, 1);
+        }
+
+        // Update Traffic & Gap-Filtering
+        for (let i = state.traffic.length - 1; i >= 0; i--) {
+          const v = state.traffic[i];
+          const relSpeedPx = (p.speed - v.speed) * 6.8;
+          v.y += relSpeedPx * dt;
+
+          if (v.yieldTimer > 0) {
+            v.yieldTimer -= dt;
+            const targetX = laneCenterNorm(v.targetLane);
+            v.x += (targetX - v.x) * Math.min(1, dt * 6);
+            if (Math.abs(targetX - v.x) < 0.01) {
+              v.lane = v.targetLane;
+            }
+          }
+
+          const vx = v.x * roadW;
+          const vHalfW = (v.w * roadW) * 0.46;
+          const vHalfH = v.h * 0.46;
+
+          // Collision Check
+          if (
+            p.invuln <= 0 &&
+            Math.abs(playerPxX - vx) < playerHalfW + vHalfW - 3 &&
+            Math.abs(playerPxY - v.y) < playerHalfH + playerHalfH - 4
+          ) {
+            const label = v.type === "bus" ? "BMTC Bus Collision" : v.type === "auto" ? "Auto-Rickshaw Collision" : "Traffic Collision";
+            endGame(label, "Use your HORN early to make autos and cabs move into an adjacent lane.");
+            return;
+          }
+
+          // Gap-Filtering & Near-Miss Check when passing vehicle
+          if (!v.filteredScored && v.y > playerPxY + vHalfH * 0.5 && v.y < playerPxY + vHalfH + 45) {
+            const latDist = Math.abs(playerPxX - vx) - (playerHalfW + vHalfW);
+            if (latDist > 0 && latDist < roadW * 0.13) {
+              v.filteredScored = true;
+              awardGapFilter(p.x, playerPxY - 26);
+            }
+          }
+
+          if (v.y > viewH + 160 || v.y < -420) {
+            state.traffic.splice(i, 1);
+          }
+        }
+
+        // Popups & Banners
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.yPx -= 34 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        if (state.bannerTimer > 0) state.bannerTimer -= dt;
+
+        // Rain drops
+        if (state.rainIntensity > 0.02) {
+          for (const drop of state.rainDrops) {
+            drop.y += (drop.spd * dt) / viewH;
+            drop.x -= (110 * dt) / viewW;
+            if (drop.y > 1) {
+              drop.y = -0.05;
+              drop.x = Math.random();
+            }
+            if (drop.x < 0) drop.x += 1;
+          }
+        }
+      }
+
+      function awardGapFilter(xNorm, yPx) {
+        const p = state.player;
+        p.filterCombo = Math.min(10, p.filterCombo + 1);
+        p.filterTimer = 3.2;
+        const pts = 75 * p.filterCombo;
+        state.score += pts;
+        addPopup(xNorm, yPx, `GAP FILTER +${pts} (x${p.filterCombo})`, "#38bdf8");
+        playChime(620 + p.filterCombo * 40, 880 + p.filterCombo * 40, 0.13);
+      }
+
+      /* -----------------------------
+         Canvas Rendering
+      ----------------------------- */
+      function render() {
+        const zone = ZONES[state.zoneIndex];
+        const { roadX, roadW, laneW } = getRoadMetrics();
+
+        // 1. Roadside Shoulder
+        ctx.fillStyle = zone.shoulder;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Roadside Bengaluru props (Trees / Metro Piers / Flyover Railings)
+        drawRoadsideProps(zone, roadX, roadW);
+
+        // 2. Asphalt Road Surface
+        ctx.fillStyle = zone.asphalt;
+        ctx.fillRect(roadX, 0, roadW, viewH);
+
+        // Wet road sheen during rain
+        if (state.rainIntensity > 0.1) {
+          ctx.fillStyle = `rgba(56, 189, 248, ${state.rainIntensity * 0.08})`;
+          ctx.fillRect(roadX, 0, roadW, viewH);
+        }
+
+        // 3. Alternating Curbs
+        const curbW = 7;
+        for (let y = -120 + state.roadScroll; y < viewH + 120; y += 60) {
+          const isAlt = Math.floor((y - state.roadScroll + 120) / 60) % 2 === 0;
+          ctx.fillStyle = isAlt ? zone.curbA : zone.curbB;
+          ctx.fillRect(roadX - curbW, y, curbW, 30);
+          ctx.fillRect(roadX + roadW, y, curbW, 30);
+        }
+
+        // 4. Lane Dividers (4 lanes -> 3 inner lines, center double yellow)
+        for (let l = 1; l <= 3; l++) {
+          const lx = roadX + l * laneW;
+          if (l === 2) {
+            ctx.fillStyle = "#facc15";
+            ctx.fillRect(lx - 2.5, 0, 2, viewH);
+            ctx.fillRect(lx + 0.5, 0, 2, viewH);
+          } else {
+            ctx.fillStyle = "rgba(248, 250, 252, 0.55)";
+            for (let y = -120 + state.roadScroll; y < viewH + 120; y += 60) {
+              ctx.fillRect(lx - 1.5, y, 3, 30);
+            }
+          }
+        }
+
+        // 5. Speed Breakers
+        for (const sb of state.speedBreakers) {
+          const h = 14;
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(roadX, sb.y - h / 2, roadW, h);
+          ctx.fillStyle = "#0f172a";
+          for (let sx = roadX; sx < roadX + roadW; sx += 24) {
+            ctx.fillRect(sx, sb.y - h / 2, 12, h);
+          }
+        }
+
+        // 6. Potholes (Water-filled in rain)
+        for (const ph of state.potholes) {
+          const px = roadX + ph.x * roadW;
+          ctx.beginPath();
+          ctx.ellipse(px, ph.y, ph.r, ph.r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fillStyle = state.rainIntensity > 0.4 ? "#0284c7" : "#111827";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#475569";
+          ctx.stroke();
+        }
+
+        // 7. Namma Metro Pillar Lane Merges
+        for (const m of state.metroMerges) {
+          const mx = roadX + m.x * roadW;
+          const bw = laneW * 0.86;
+          // Barricade zone
+          ctx.fillStyle = "rgba(234, 179, 8, 0.22)";
+          ctx.fillRect(mx - bw / 2, m.y, bw, m.h);
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(mx - bw / 2, m.y, bw, m.h);
+
+          // Concrete Metro Pillars inside zone
+          for (let py = m.y + 35; py < m.y + m.h - 20; py += 95) {
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(mx - bw * 0.34, py - 18, bw * 0.68, 36);
+            ctx.fillStyle = "#2563eb";
+            ctx.fillRect(mx - bw * 0.34, py - 4, bw * 0.68, 8);
+            // Flashing amber beacon
+            const blink = Math.sin(performance.now() * 0.012) > 0;
+            ctx.beginPath();
+            ctx.arc(mx, py - 22, 4, 0, Math.PI * 2);
+            ctx.fillStyle = blink ? "#fbbf24" : "#78350f";
+            ctx.fill();
+          }
+        }
+
+        // 8. Pickups (Filter Coffee & Fuel)
+        for (const pk of state.pickups) {
+          const px = roadX + pk.x * roadW;
+          ctx.beginPath();
+          ctx.arc(px, pk.y, 15, 0, Math.PI * 2);
+          ctx.fillStyle = pk.type === "fuel" ? "#16a34a" : "#d97706";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(pk.type === "fuel" ? "FUEL" : "☕", px, pk.y);
+        }
+
+        // 9. Traffic Vehicles
+        for (const v of state.traffic) {
+          drawVehicle(v, roadX, roadW);
+        }
+
+        // 10. Horn Acoustic Rings
+        for (const w of state.hornWaves) {
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.r, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.strokeStyle = `rgba(251, 191, 36, ${w.alpha})`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        // 11. Player TVS Jupiter Scooter
+        drawPlayerScooter(roadX, roadW);
+
+        // 12. Weather Darkness & Rain Overlay
+        if (state.darkness > 0.01) {
+          ctx.fillStyle = `rgba(10, 15, 28, ${state.darkness})`;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        if (state.rainIntensity > 0.05) {
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.35 + state.rainIntensity * 0.4})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (const d of state.rainDrops) {
+            const rx = d.x * viewW;
+            const ry = d.y * viewH;
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 3, ry + d.len);
+          }
+          ctx.stroke();
+        }
+
+        // 13. Floating Score Popups
+        for (const pop of state.popups) {
+          const px = roadX + pop.xNorm * roadW;
+          ctx.font = "900 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#090d16";
+          ctx.fillText(pop.text, px + 1, pop.yPx + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, px, pop.yPx);
+        }
+
+        // 14. Top Zone / Event Banner
+        if (state.bannerTimer > 0 && state.bannerText) {
+          const bw = Math.min(viewW - 24, 340);
+          const bx = (viewW - bw) / 2;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(bx, 12, bw, 28, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "800 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.bannerText, viewW / 2, 26);
+        }
+
+        // 15. Sync DOM HUD
+        hudSpeed.textContent = Math.round(state.player.speed);
+        hudDist.textContent = state.distance.toFixed(2);
+        hudScore.textContent = Math.floor(state.score).toLocaleString();
+        zoneBadge.textContent = zone.name;
+        weatherBadge.textContent = WEATHER_TYPES[state.weather].label;
+        fuelBar.style.width = `${Math.max(0, Math.min(100, state.player.fuel))}%`;
+        hornFill.style.height = `${Math.max(0, Math.min(100, state.player.hornCharge))}%`;
+      }
+
+      function drawRoadsideProps(zone, roadX, roadW) {
+        for (let y = -120 + state.roadScroll; y < viewH + 120; y += 120) {
+          if (zone.propType === "trees" || zone.propType === "highway") {
+            ctx.fillStyle = "#15803d";
+            ctx.beginPath();
+            ctx.arc(roadX * 0.45, y + 30, 14, 0, Math.PI * 2);
+            ctx.arc(roadX + roadW + (viewW - roadX - roadW) * 0.55, y + 80, 14, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (zone.propType === "metro" || zone.propType === "itpl") {
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(4, y + 20, roadX - 12, 42);
+            ctx.fillRect(roadX + roadW + 8, y + 60, viewW - roadX - roadW - 12, 42);
+          }
+        }
+      }
+
+      function drawVehicle(v, roadX, roadW) {
+        const vx = roadX + v.x * roadW;
+        const vw = v.w * roadW;
+        const vh = v.h;
+        const x0 = vx - vw / 2;
+        const y0 = v.y - vh / 2;
+
+        ctx.save();
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.roundRect(x0 + 3, y0 + 4, vw, vh, 6);
+        ctx.fill();
+
+        if (v.type === "auto") {
+          // Bengaluru Green & Yellow Auto-Rickshaw
+          ctx.fillStyle = "#15803d";
+          ctx.beginPath();
+          ctx.roundRect(x0, y0, vw, vh, 7);
+          ctx.fill();
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(x0 + 2, y0 + vh * 0.25, vw - 4, vh * 0.45);
+        } else if (v.type === "bus") {
+          // BMTC Blue Volvo Bus
+          ctx.fillStyle = "#1d4ed8";
+          ctx.beginPath();
+          ctx.roundRect(x0, y0, vw, vh, 6);
+          ctx.fill();
+          ctx.fillStyle = "#93c5fd";
+          ctx.fillRect(x0 + 3, y0 + 6, vw - 6, 12);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("BMTC", vx, v.y + 4);
+        } else if (v.type === "cab") {
+          // White Bengaluru Cab with Yellow Plate Strip
+          ctx.fillStyle = "#f1f5f9";
+          ctx.beginPath();
+          ctx.roundRect(x0, y0, vw, vh, 7);
+          ctx.fill();
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(x0 + 4, y0 + 14, vw - 8, vh - 28);
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(x0 + vw * 0.3, y0 + vh - 5, vw * 0.4, 3);
+        } else {
+          // Delivery Bike
+          ctx.fillStyle = "#ea580c";
+          ctx.beginPath();
+          ctx.roundRect(x0, y0, vw, vh, 5);
+          ctx.fill();
+        }
+
+        // Brake lights when in Silk Board jam or braking
+        if (v.inJamWave || input.brake) {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(x0 + 2, y0 + vh - 4, 5, 3);
+          ctx.fillRect(x0 + vw - 7, y0 + vh - 4, 5, 3);
+        }
+
+        // Blinking turn indicator when yielding to horn
+        if (v.yieldTimer > 0 && Math.sin(performance.now() * 0.025) > 0) {
+          ctx.fillStyle = "#fbbf24";
+          const indX = v.yieldDir > 0 ? x0 + vw - 5 : x0;
+          ctx.fillRect(indX, y0 + 4, 5, 6);
+          ctx.fillRect(indX, y0 + vh - 10, 5, 6);
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlayerScooter(roadX, roadW) {
+        const p = state.player;
+        const cSpec = SCOOTER_COLORS[prefs.scooterColor] || SCOOTER_COLORS.titanium;
+        const px = roadX + p.x * roadW;
+        const py = p.y * viewH - p.z * 0.45;
+        const scale = 1 + p.z * 0.008;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(p.vx * 0.28);
+        ctx.scale(scale, scale);
+
+        // Headlight cone in rain/overcast
+        if (state.darkness > 0.1) {
+          const grad = ctx.createLinearGradient(0, -18, 0, -165);
+          grad.addColorStop(0, "rgba(254, 249, 195, 0.42)");
+          grad.addColorStop(1, "rgba(254, 249, 195, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-6, -18);
+          ctx.lineTo(-42, -165);
+          ctx.lineTo(42, -165);
+          ctx.lineTo(6, -18);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.beginPath();
+        ctx.ellipse(3, 5 + p.z * 0.45, 11, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // TVS Jupiter Body
+        ctx.fillStyle = cSpec.body;
+        ctx.beginPath();
+        ctx.roundRect(-10, -21, 20, 42, 9);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = cSpec.trim;
+        ctx.stroke();
+
+        // Handlebar & Mirrors
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(-15, -13, 30, 3.5);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(-17, -15, 4, 3);
+        ctx.fillRect(13, -15, 4, 3);
+
+        // Headlight
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(0, -20, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Seat & Rider Helmet
+        ctx.fillStyle = cSpec.seat;
+        ctx.beginPath();
+        ctx.roundRect(-7, -3, 14, 19, 5);
+        ctx.fill();
+
+        // Rider Helmet
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(0, 3, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-5, -1, 10, 3);
+
+        // Taillight
+        ctx.fillStyle = input.brake ? "#ff2a2a" : "#b91c1c";
+        ctx.fillRect(-5, 19, 10, 3);
+
+        ctx.restore();
+      }
+
+      /* -----------------------------
+         60 FPS Game Loop (Clamped dt)
+      ----------------------------- */
+      let lastTime = performance.now();
+
+      function loop(now) {
+        const rawDt = (now - lastTime) / 1000;
+        lastTime = now;
+        const dt = Math.min(rawDt, 0.05); // Clamp dt <= 50ms against Android tab-switch jumps
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
